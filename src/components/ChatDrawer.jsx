@@ -60,10 +60,19 @@ function formatResponse(text) {
     .replace(/'/g, '&#39;');
   s = s.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
   s = s.replace(/`([^`]+)`/g, '<code class="chat-code">$1</code>');
-  s = s.replace(
-    /(https?:\/\/[^\s<]+)/g,
-    '<a href="$1" target="_blank" rel="noopener noreferrer" class="chat-link">$1 ↗</a>'
-  );
+    s = s.replace(/(https?:\/\/[^\s<]+)/g, (match) => {
+    let url = match;
+    let trail = '';
+    const trailRe = /(&quot;|&#39;|&gt;|&amp;|[.,;:!?)\]}'"*])$/;
+    while (trailRe.test(url)) {
+      // keep a closing ")" if the URL has a matching "("
+      if (url.endsWith(')') && (url.match(/\(/g) || []).length >= (url.match(/\)/g) || []).length) break;
+      const m = url.match(trailRe)[0];
+      url = url.slice(0, -m.length);
+      trail = m + trail;
+    }
+    return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="chat-link">${url} ↗</a>${trail}`;
+  });
   s = s.replace(/^- (.*$)/gim, '<li style="margin-left:16px;">$1</li>');
    s = s.replace(/\n/g, '<br>');
   return s;

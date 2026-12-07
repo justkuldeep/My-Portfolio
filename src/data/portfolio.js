@@ -309,6 +309,17 @@ const CERT_DIR = '/assets/certificates';
  * Everything here is printed on the certificates themselves.
  */
 export const CERTIFICATIONS = [
+    {
+    id: 'ai-fluency',
+    title: 'AI Fluency: Framework & Foundations',
+    issuer: 'Anthropic',
+    type: 'Anthropic Academy Certificate',
+    date: '04 Dec 2026',
+    facts: ['4D AI Fluency Framework', 'Delegation, Description, Discernment, Diligence'],
+    image: `${CERT_DIR}/ai_fluency.jpg`,
+    file: `${CERT_DIR}/ai_fluency.pdf`,
+    verify: 'https://academy.claude.com/verify/61b3893a42d245ee17447df88c85faba',
+  },
   {
     id: 'rag-with-mongodb',
     title: 'Building RAG Apps Using MongoDB',
