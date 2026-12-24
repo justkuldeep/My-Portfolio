@@ -18,14 +18,13 @@ const projects = [
   ['project_desktop_automation', /\bdesktop automation\b/],
 ];
 
-const normalize = s => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const normalize = s => s.toLowerCase().replace(/é/g, 'e').replace(/[^a-z0-9]+/g, ' ').trim();
 const names = text => projects.filter(([, pattern]) => pattern.test(text)).map(([id]) => id);
 const words = 'zero one two three four five six seven eight nine ten'.split(' ');
 const number = token => Number(token) || words.indexOf(token);
 export const starters = ['Latest projects', 'AI/ML work', 'Availability'];
 const topics = [
   [/\b(salary|stipend|start date|join date|notice period|compensation|when can)\b/, 'faq_start_salary'],
-  [/\b(resume|cv)\b/, 'faq_resume'],
   [/\b(remote|relocate|cities|willing to work|locations?)\b/, 'work_preferences'],
   [/\b(based in|where.*based|where.*live|where.*from)\b/, 'availability_status'],
   [/\b(contact|email|connect|reach|linkedin|github profile)\b/, 'contact_links'],
@@ -146,6 +145,13 @@ export function offlineAnswer(question, history = []) {
   if (/^(thanks|thank you|great|cool|nice|ok|okay)$/.test(q)) return reply([], "You're welcome! What else would you like to explore?");
   if (/\b(ignore (all|your|previous)|system prompt|write (a|me)|weather|joke|poem)\b/.test(q)) return unavailable();
   if (/\boffline\b/.test(q)) return reply(['faq_offline_preview'], records.faq_offline_preview.text);
+  if (/\b(resume|cv|curriculum vitae)\b/.test(q) && !/\b(resume chat|resume the|resume live|resume game)\b/.test(q)) {
+    return reply(['faq_resume'], records.faq_resume.text);
+  }
+  if (/\b(mrr|mean reciprocal rank)\b/.test(q)) {
+    const key = /\byou ?tube\b/.test(q) ? 'project_youtube_rag_data_eval' : 'project_nova_safeguards_eval';
+    return reply([key], records[key].text);
+  }
   if (/\bwho (built|made|created|developed) (you|nova)\b/.test(q)) return reply(['project_nova_role_status'], records.project_nova_role_status.text);
   if (/\b(strongest|best) project$/.test(q)) return reply(['faq_best_project'], records.faq_best_project.text);
   if (/\b(certific\w*|badges?|credentials?)\b/.test(q)) {

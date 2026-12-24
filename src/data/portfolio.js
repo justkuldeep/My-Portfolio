@@ -57,17 +57,17 @@ export const PROJECTS_INTRO = {
 export const PROJECTS = [
   {
     id: 'youtube-rag',
-    badge: 'AI / RAG PIPELINE · MRR 0.95',
+    badge: 'AI / RAG PIPELINE · PROTOTYPE',
     category: 'AI / Semantic Retrieval',
     title: 'YouTube RAG Agent',
     subtitle:
       'Grounded natural-language Q&A over video transcripts with timestamp-aware context.',
     description:
-      'Extracts audio using yt-dlp, performs speech-to-text with Whisper, and indexes 384-d dense vectors in ChromaDB. Exposes a FastAPI endpoint with LLM grounding and evaluated 0.95 MRR retrieval.',
+      'Extracts audio using yt-dlp, performs speech-to-text with Whisper, and indexes 384-d dense vectors in ChromaDB. Streams Gemini answers through FastAPI using timestamped speech and related lab code.',
     video: '/assets/videos/youtube-rag.mp4',
     mockup: { type: 'waveform', icon: '⌘', query: 'Query: "How does the indexing pipeline chunk timestamps?"', left: 'Vector Similarity: Cosine 0.942', right: 'top_k = 5 Chunks' },
     highlights: [
-      ['RETRIEVAL ACCURACY', '0.95 MRR Evaluation'],
+      ['RETRIEVAL', 'Timestamped passages'],
       ['TRANSCRIPTION', 'OpenAI Whisper STT'],
       ['VECTOR STORE', 'ChromaDB (top_k=5)'],
       ['API LAYER', 'FastAPI Service'],
@@ -75,14 +75,14 @@ export const PROJECTS = [
     tags: ['Python', 'FastAPI', 'Whisper', 'LangChain', 'ChromaDB', 'Gemini API'],
     links: [
       { label: 'GitHub', href: 'https://github.com/justkuldeep/Youtube-RAG', primary: true },
-      { label: 'Watch Demo', href: 'https://www.youtube.com/watch?v=GDm_uH6VxPY' },
+      { label: 'Source Video', href: 'https://www.youtube.com/watch?v=GDm_uH6VxPY' },
     ],
   },
   {
     id: 'saisa',
     badge: 'COLLEGE MINOR PROJECT · 18K+ RECORDS',
     category: 'Full-Stack / Student Systems',
-    title: 'SAISA — Student Attendance & Information System',
+    title: 'SAISA — Smart Academic & Integrated Student Attendance',
     subtitle:
       'A campus attendance management platform built with React, Node.js, Express & MongoDB.',
     description:

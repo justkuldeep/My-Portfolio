@@ -28,9 +28,18 @@ test('follow-ups reference the last answer or clarify ambiguous requests', () =>
 test('profile, contact, education and availability are distinct', () => {
   assert.match(ask('What is his CGPA?').answer, /7\.7/);
   assert.match(ask('How can I contact him?').answer, /kuldeepsoni.dev@gmail.com/);
-  assert.match(ask('Internship availability').answer, /November 2026/);
+  assert.match(ask('Internship availability').answer, /December 2026/);
   assert.match(ask('What is his salary expectation?').answer, /not shared/);
   assert.match(ask('What is his experience with Docker?').answer, /Docker/);
+});
+
+test('public CV, confirmed grades and historical retrieval score', () => {
+  for (const q of ['Download resume', 'Please share his CV', 'Where is his résumé PDF?']) {
+    assert.ok(ask(q).answer.includes('https://kuldeep-soni.vercel.app/assets/resume/Kuldeep_Soni_Resume.pdf'));
+  }
+  assert.match(ask('Academic record').answer, /7\.7.*91%.*86\.2%/);
+  assert.match(ask('Which project achieved 0.95 MRR?').answer, /Nova scored 0\.95 MRR.*56-section/);
+  assert.doesNotMatch(ask('YouTube RAG MRR?').answer, /0\.95/);
 });
 
 test('unknown and off-topic questions do not claim portfolio sources', () => {

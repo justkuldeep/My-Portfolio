@@ -1,9 +1,10 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { offlineAnswer, starters } from './offlineAnswer.js';
+import { offlineAnswer } from './offlineAnswer.js';
 import { readAnswer } from './readAnswer.js';
 import { createWordBuffer } from './wordBuffer.js';
+import { createReplyIntro } from './replyIntro.js';
 
 gsap.registerPlugin(useGSAP);
 
@@ -131,7 +132,6 @@ export default function ChatDrawer({ open, onClose }) {
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState('thinking');
   const [online, setOnline] = useState(false);
-  const [suggestions, setSuggestions] = useState(starters);
   const retryAt = useRef(0);
   const statusLabel = online ? SUBTITLE : 'Offline preview';
 
@@ -204,7 +204,7 @@ export default function ChatDrawer({ open, onClose }) {
     lastBottom.current = bottom;
     // Follow each new line promptly while keeping the longer glide for messages.
     const streaming = busy && messages.at(-1)?.role === 'assistant';
-    scrollTo.current.tween.duration(streaming ? 0.16 : 0.5);
+    scrollTo.current.tween.duration(streaming ? 0.16 : busy ? 0.2 : 0.5);
     const start = el.scrollTop + el.lastElementChild.getBoundingClientRect().top - el.getBoundingClientRect().top - 14;
     scrollTo.current(messages.at(-1)?.preview ? Math.min(bottom, start) : bottom, el.scrollTop);
   }, [messages, open, busy]);
@@ -215,7 +215,6 @@ export default function ChatDrawer({ open, onClose }) {
       if (!q || busy) return;
       setMessages((m) => [...m, { role: 'user', text: q }]);
       setInput('');
-      setStage('thinking');
       setBusy(true);
 
       const showAnswer = (text, sources, preview = false) =>
@@ -223,8 +222,16 @@ export default function ChatDrawer({ open, onClose }) {
           ...(m.at(-1)?.role === 'assistant' ? m.slice(0, -1) : m),
           { role: 'assistant', text, sources, preview },
         ]);
-      const buffer = createWordBuffer(showAnswer);
-      bufferRef.current = buffer;
+      let buffer = createWordBuffer(showAnswer);
+      const intro = createReplyIntro(setStage, buffer.push);
+      const controller = new AbortController();
+      bufferRef.current = {
+        cancel() {
+          controller.abort();
+          intro.cancel();
+          buffer.cancel();
+        },
+      };
       const remember = ({ answer, sources }) => {
         historyRef.current = [
           ...historyRef.current.slice(-4),
@@ -234,13 +241,13 @@ export default function ChatDrawer({ open, onClose }) {
       };
       const showPreview = async () => {
         buffer.cancel();
-        setStage('saved');
-        // Keep the local label readable even when lookup takes only a few ms.
-        const visible = new Promise(resolve => setTimeout(resolve, 450));
+        intro.useSaved();
+        buffer = createWordBuffer(showAnswer);
         const data = offlineAnswer(q, historyRef.current);
-        await visible;
+        await intro.ready;
+        await buffer.finish(data.answer);
+        if (controller.signal.aborted) return;
         remember(data);
-        setSuggestions(data.suggestions);
         showAnswer(data.answer, data.sources, true);
       };
 
@@ -256,22 +263,25 @@ export default function ChatDrawer({ open, onClose }) {
             question: q,
             history: historyRef.current.map(({ role, content }) => ({ role, content })),
           }),
-          signal: AbortSignal.timeout(20000),
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
         });
         if (res.status === 429) retryAt.current = Date.now() + 60000;
         if (!res.ok) throw new Error('ask failed');
-        const data = await readAnswer(res, buffer.push, setStage);
+        const data = await readAnswer(res, intro.push);
         if (!data.answer?.trim()) throw new Error('empty answer');
+        await intro.ready;
         await buffer.finish(data.answer);
+        if (controller.signal.aborted) return;
         remember(data);
-        setSuggestions(starters);
         showAnswer(data.answer, data.sources);
       } catch (_) {
+        if (controller.signal.aborted) return;
         retryAt.current = Math.max(retryAt.current, Date.now() + 10000);
         onlineRef.current = false;
         setOnline(false);
         await showPreview();
       } finally {
+        intro.cancel();
         bufferRef.current = null;
         setBusy(false);
       }
@@ -313,13 +323,16 @@ export default function ChatDrawer({ open, onClose }) {
 
       {!online && (
         <p className="chat-service-note" role="status">
-          Answering from Kuldeep’s saved portfolio. Live chat resumes automatically.
+          In offline preview, Nova uses Kuldeep’s saved profile, so answers may be less detailed.
+          {Date.now() < Date.parse('2027-01-01T00:00:00+05:30') && (
+            <> Live chat is expected to resume on <strong>1 January</strong> when the monthly free credits reset.</>
+          )}
         </p>
       )}
 
       <div className="chat-drawer-messages" ref={bodyRef}>
         {messages.map((m, i) => (
-          <ChatBubble key={i} message={m} animate={i > 0} />
+          <ChatBubble key={i} message={m} animate={m.role === 'user'} />
         ))}
         {busy && messages.at(-1)?.role === 'user' && (
           <div className="nova-stage" data-stage={stage} role="status" aria-atomic="true">
@@ -327,16 +340,6 @@ export default function ChatDrawer({ open, onClose }) {
           </div>
         )}
       </div>
-
-      {!online && !busy && (
-        <div className="quick-prompts-bar" aria-label="Suggested questions">
-          {suggestions.map(prompt => (
-            <button type="button" key={prompt} className="prompt-chip" onClick={() => send(prompt)}>
-              {prompt}
-            </button>
-          ))}
-        </div>
-      )}
 
       <form
         className="terminal-input-bar"

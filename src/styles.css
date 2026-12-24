@@ -1701,38 +1701,6 @@ body.light .project-media-wrap {
   font-family: var(--font-mono);
 }
 
-.quick-prompts-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 18px;
-  overflow-x: auto;
-  border-top: 1px solid var(--border-subtle);
-  background: rgba(18, 18, 23, 0.5);
-  scrollbar-width: none;
-}
-
-.quick-prompts-bar::-webkit-scrollbar {
-  display: none;
-}
-
-.prompt-chip {
-  white-space: nowrap;
-  font-size: 0.76rem;
-  padding: 5px 12px;
-  border-radius: var(--radius-full);
-  background: var(--bg-card);
-  border: 1px solid var(--border-card);
-  color: var(--text-secondary);
-  transition: all var(--transition-fast);
-}
-
-.prompt-chip:hover {
-  border-color: var(--accent);
-  color: var(--text-primary);
-  background: var(--accent-light);
-}
-
 .terminal-input-bar {
   display: flex;
   align-items: center;
@@ -2429,19 +2397,6 @@ body.light .nova-stage {
   }
 }
 
-.chat-drawer-container .quick-prompts-bar {
-  flex-wrap: wrap;
-  flex-shrink: 0;
-  max-height: 100px;
-  padding: 9px 14px;
-  gap: 6px;
-  background: var(--bg-card);
-}
-.chat-drawer-container .prompt-chip {
-  white-space: normal;
-  text-align: left;
-  cursor: pointer;
-}
 .nova-preview-label {
   display: block;
   color: var(--text-muted);
