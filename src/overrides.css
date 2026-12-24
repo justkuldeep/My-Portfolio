@@ -33,9 +33,34 @@
   background: transparent;
   color: var(--accent);
 }
-.nav-link.is-active {
-  box-shadow: inset 0 -2px 0 var(--accent);
-  border-radius: 0;
+.nav-links {
+  position: relative;
+}
+.nav-links::after {
+  content: '';
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--line-width);
+  height: 2px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  pointer-events: none;
+  transform: translate(var(--line-x), var(--line-y));
+  scale: 0 1;
+  transition: transform 500ms ease-in-out, width 500ms ease-in-out,
+    scale 500ms ease-in-out, display 500ms allow-discrete;
+}
+.nav-links[data-underline]::after {
+  display: block;
+  scale: 1 1;
+}
+@starting-style {
+  .nav-links[data-underline]::after { scale: 0 1; }
+}
+.nav-link > span {
+  display: inline-block;
 }
 .btn-theme-toggle {
   background: transparent;

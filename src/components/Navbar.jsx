@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import ThemeSwitch from './ThemeSwitch.jsx';
 import { NAV, PROFILE } from '../data/portfolio.js';
 
@@ -12,7 +12,42 @@ function HomeIcon() {
 
 export default function Navbar({ activeId, isLight, onToggleTheme }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const close = () => setMenuOpen(false);
+  const [hoveredId, setHoveredId] = useState(null);
+  const [focusedId, setFocusedId] = useState(null);
+  const underlineId = hoveredId ?? focusedId ?? activeId;
+  const linksRef = useRef(null);
+  const close = () => {
+    setMenuOpen(false);
+    setFocusedId(null);
+  };
+
+  useLayoutEffect(() => {
+    const links = linksRef.current;
+    const label = underlineId && links.querySelector(`.nav-link[href="#${underlineId}"] > span`);
+    if (!label) {
+      links.removeAttribute('data-underline');
+      return;
+    }
+
+    const alignUnderline = () => {
+      const list = links.getBoundingClientRect();
+      const text = label.getBoundingClientRect();
+      if (!text.width) {
+        links.removeAttribute('data-underline');
+        return;
+      }
+      links.style.setProperty('--line-x', `${text.left - list.left - links.clientLeft}px`);
+      links.style.setProperty('--line-y', `${text.bottom - list.top - links.clientTop}px`);
+      links.style.setProperty('--line-width', `${text.width}px`);
+      links.setAttribute('data-underline', '');
+    };
+
+    alignUnderline();
+    const observer = new ResizeObserver(alignUnderline);
+    observer.observe(links);
+    links.querySelectorAll('.nav-link > span').forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [underlineId, menuOpen]);
 
   return (
     <header className="site-header">
@@ -29,15 +64,23 @@ export default function Navbar({ activeId, isLight, onToggleTheme }) {
           </div>
         </a>
 
-        <ul className={`nav-links${menuOpen ? ' is-open' : ''}`}>
+        <ul ref={linksRef} className={`nav-links${menuOpen ? ' is-open' : ''}`}>
           {NAV.filter((n) => !n.action).map((item) => (
             <li key={item.id}>
                 <a
                   className={`nav-link${activeId === item.id ? ' is-active' : ''}`}
                   href={`#${item.id}`}
+                  onPointerEnter={(event) => {
+                    if (event.pointerType !== 'touch') setHoveredId(item.id);
+                  }}
+                  onPointerLeave={() => setHoveredId(null)}
+                  onFocus={(event) => {
+                    if (event.currentTarget.matches(':focus-visible')) setFocusedId(item.id);
+                  }}
+                  onBlur={() => setFocusedId(null)}
                   onClick={close}
                 >
-                  {item.label}
+                  <span>{item.label}</span>
                 </a>
             </li>
           ))}
