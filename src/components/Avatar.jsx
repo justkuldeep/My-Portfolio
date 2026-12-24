@@ -18,24 +18,17 @@ const EYE_Y = 334;
 const MAX_H = 11;
 const MAX_V = 8;
 const LERP = 0.14;
-const MAX_TILT = 6;
-
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 export default function Avatar() {
   const frameRef = useRef(null);
-  const containerRef = useRef(null);
   const pupilRefs = useRef({});
 
   useEffect(() => {
     const frame = frameRef.current;
-    const container = containerRef.current;
-    if (!frame || !container) return undefined;
+    if (!frame) return undefined;
 
     let gazeX = 0;
     let gazeY = 0;
-    let tiltX = 0;
-    let tiltY = 0;
     let mouseX = window.innerWidth / 2;
     let mouseY = window.innerHeight / 2;
     let rafId = 0;
@@ -63,7 +56,6 @@ export default function Avatar() {
       if (rect.width === 0) return;
 
       const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
 
       // Track from the midpoint so a nearby cursor never pulls the eyes together.
       const dx = mouseX - cx;
@@ -73,12 +65,6 @@ export default function Avatar() {
       gazeY += (MAX_V * dy / range - gazeY) * LERP;
       const offset = `translate(${gazeX} ${gazeY})`;
       EYES.forEach(({ key }) => pupilRefs.current[key]?.setAttribute('transform', offset));
-
-      const nx = clamp((mouseX - cx) / (window.innerWidth / 2), -1, 1);
-      const ny = clamp((mouseY - cy) / (window.innerHeight / 2), -1, 1);
-      tiltX += (-ny * MAX_TILT - tiltX) * LERP;
-      tiltY += (nx * MAX_TILT - tiltY) * LERP;
-      container.style.transform = `perspective(900px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg)`;
     };
 
     const scheduleBlink = () => {
@@ -108,7 +94,7 @@ export default function Avatar() {
   }, []);
 
   return (
-    <div className="interactive-avatar-container" id="interactiveAvatar" ref={containerRef}>
+    <div className="interactive-avatar-container" id="interactiveAvatar">
       <div
         className="avatar-circle-frame"
         ref={frameRef}

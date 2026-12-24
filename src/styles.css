@@ -747,7 +747,6 @@ body.light .portrait-floating-badge {
   flex-direction: column;
   align-items: center;
   gap: 14px;
-  perspective: 900px;
 }
 
 /* The circular portrait frame — eye tracker */
@@ -760,8 +759,6 @@ body.light .portrait-floating-badge {
   border: 2px solid var(--border-card);
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.45), 0 0 0 6px var(--bg-card);
   transition: box-shadow var(--transition-smooth);
-  will-change: transform;
-  transform-style: preserve-3d;
   cursor: none;
 }
 
