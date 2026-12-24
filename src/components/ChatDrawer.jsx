@@ -3,6 +3,7 @@ import { ASK_AI, CERTIFICATIONS } from '../data/portfolio.js';
 
 const API_URL = import.meta.env.VITE_RAG_API_URL || 'http://localhost:8000';
 const SUBTITLE = "Kuldeep's portfolio assistant";
+const USAGE_RESET = Date.parse('2027-01-01T00:00:00+05:30');
 const OFFLINE_NOTE =
   "**Note:** As Nova's backend is deployed on Render, it sleeps within 15 minutes of inactivity, so answers may be affected in Offline Preview mode.";
 const CONTACT_FOOTER = 'For further queries contact him at kuldeepsoni.dev@gmail.com.';
@@ -91,7 +92,8 @@ function cleanOffline(text) {
 
 // Offline Preview reply: Response, then a line break, then the Note, then the contact line.
 function previewReply(q) {
-  return `**Response:** ${offlineAnswer(q)}\n\n${OFFLINE_NOTE}\n\n${CONTACT_FOOTER}`;
+  const note = Date.now() < USAGE_RESET ? '' : `${OFFLINE_NOTE}\n\n`;
+  return `**Response:** ${offlineAnswer(q)}\n\n${note}${CONTACT_FOOTER}`;
 }
 
 function offlineAnswer(q) {
@@ -182,7 +184,7 @@ export default function ChatDrawer({ open, onClose }) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ question: q, history: historyRef.current.slice(-6) }),
           });
-          if (res.status === 429) {
+          if (res.status === 429 && Date.now() >= USAGE_RESET) {
             setMessages((m) => [
               ...m,
               { role: 'assistant', text: `Nova is receiving a lot of questions right now. ${CONTACT_FOOTER}` },
@@ -238,6 +240,13 @@ export default function ChatDrawer({ open, onClose }) {
         </div>
         <button className="drawer-close-btn" onClick={onClose} aria-label="Close chat">×</button>
       </div>
+
+      {Date.now() < USAGE_RESET && (
+        <p className="chat-service-note" role="note">
+          Nova has reached its free usage limit. Live answers are expected to return on{' '}
+          <strong>January 1, 2027</strong>. You can still ask questions in Offline Preview.
+        </p>
+      )}
 
       <div className="chat-drawer-messages" ref={bodyRef}>
         {messages.map((m, i) => (

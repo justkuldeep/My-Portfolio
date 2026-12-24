@@ -13,6 +13,7 @@ import FloatingAsk from './components/FloatingAsk.jsx';
 import FlameCursor from './components/FlameCursor.jsx';
 import useTheme from './hooks/useTheme.js';
 import useScrollSpy from './hooks/useScrollSpy.js';
+import usePageScrollbar from './hooks/usePageScrollbar.js';
 import { SECTION_NAV } from './data/portfolio.js';
 
 // Navbar id -> section component. Page order is NAV order.
@@ -26,6 +27,7 @@ const SECTIONS = {
 };
 
 export default function App() {
+  usePageScrollbar();
   const { isLight, toggle } = useTheme();
   const [chatOpen, setChatOpen] = useState(false);
 

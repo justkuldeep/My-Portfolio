@@ -53,6 +53,8 @@
   --transition-bounce: 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+/* The viewport scrollbar reads theme colors from the root element. */
+:root:has(> body.light),
 body.light {
   /* Warm Editorial Linen Light Theme */
   --bg-primary: #f5f2ed;
@@ -98,6 +100,52 @@ html {
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Animate the viewport colors without changing the native scrollbar width. */
+@media (forced-colors: none) {
+  html {
+    scrollbar-color: transparent var(--bg-primary);
+    transition: scrollbar-color 400ms ease;
+  }
+
+  html:is(.is-scrolling, .near-scrollbar) {
+    scrollbar-color: var(--accent) var(--bg-secondary);
+    transition-duration: 160ms;
+  }
+
+  :is(.chat-drawer-messages, .terminal-messages-body) {
+    scrollbar-color: var(--accent) var(--bg-secondary);
+  }
+
+  @supports selector(::-webkit-scrollbar) {
+    :is(.chat-drawer-messages, .terminal-messages-body) {
+      scrollbar-color: auto;
+    }
+
+    :is(.chat-drawer-messages, .terminal-messages-body)::-webkit-scrollbar {
+      width: 12px;
+      background: var(--bg-secondary);
+    }
+
+    :is(.chat-drawer-messages, .terminal-messages-body)::-webkit-scrollbar-thumb {
+      min-height: 44px;
+      border: 3px solid transparent;
+      border-radius: var(--radius-full);
+      background: var(--accent) padding-box;
+      cursor: grab;
+    }
+
+    :is(.chat-drawer-messages, .terminal-messages-body)::-webkit-scrollbar-thumb:hover {
+      border-width: 2px;
+      background-color: var(--accent-hover);
+    }
+
+    :is(.chat-drawer-messages, .terminal-messages-body)::-webkit-scrollbar-thumb:active {
+      background-color: var(--accent);
+      cursor: grabbing;
+    }
+  }
 }
 
 /* ==========================================================================
@@ -2167,6 +2215,14 @@ body.light .project-media-wrap {
   padding: 14px 18px;
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border-subtle);
+}
+
+.chat-service-note {
+  padding: 10px 18px;
+  background: var(--accent-light);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  line-height: 1.5;
 }
 
 .drawer-header-left {
