@@ -1,16 +1,22 @@
 import { useEffect, useRef } from 'react';
 
-/**
- * Interactive avatar — 3 layers (base / pupils / eyelid mask).
- * Pupils follow the cursor, the whole head tilts slightly in 3D, and it blinks.
- * Math is identical to the original script.js.
- */
+// Eye openings traced in the portrait's 800 × 800 coordinate system.
 const EYES = [
-  { key: 'left', cx: 0.421, cy: 0.408 },
-  { key: 'right', cx: 0.578, cy: 0.414 },
+  {
+    key: 'left', cx: 333,
+    opening: 'M297 338 C297 320 310 309 330 309 C351 309 367 324 367 344 Q364 358 338 358 Q299 359 297 338Z',
+    light: '#f2eaf0', shade: '#92879e', skin: '#b86f60',
+  },
+  {
+    key: 'right', cx: 468,
+    opening: 'M434 344 C434 324 450 309 471 309 C491 309 505 321 505 338 Q503 359 464 358 Q437 358 434 344Z',
+    light: '#fff9f6', shade: '#c9b7b7', skin: '#efaa88',
+  },
 ];
-const MAX_H = 0.016;
-const MAX_V = 0.014;
+const SIZE = 800;
+const EYE_Y = 334;
+const MAX_H = 11;
+const MAX_V = 8;
 const LERP = 0.14;
 const MAX_TILT = 6;
 
@@ -26,7 +32,8 @@ export default function Avatar() {
     const container = containerRef.current;
     if (!frame || !container) return undefined;
 
-    const cur = EYES.map(() => ({ x: 0, y: 0 }));
+    let gazeX = 0;
+    let gazeY = 0;
     let tiltX = 0;
     let tiltY = 0;
     let mouseX = window.innerWidth / 2;
@@ -55,29 +62,18 @@ export default function Avatar() {
       const rect = frame.getBoundingClientRect();
       if (rect.width === 0) return;
 
-      EYES.forEach((eye, i) => {
-        const el = pupilRefs.current[eye.key];
-        if (!el) return;
-        const eyePxX = rect.left + rect.width * eye.cx;
-        const eyePxY = rect.top + rect.height * eye.cy;
-        const dx = mouseX - eyePxX;
-        const dy = mouseY - eyePxY;
-        const dist = Math.hypot(dx, dy);
-        const angle = Math.atan2(dy, dx);
-        const strength = Math.min(dist / (rect.width * 1.2), 1);
-
-        const tx = clamp(Math.cos(angle) * MAX_H * strength, -MAX_H, MAX_H);
-        const ty = clamp(Math.sin(angle) * MAX_V * strength, -MAX_V, MAX_V);
-
-        cur[i].x += (tx - cur[i].x) * LERP;
-        cur[i].y += (ty - cur[i].y) * LERP;
-
-        el.style.left = ((eye.cx + cur[i].x) * 100).toFixed(3) + '%';
-        el.style.top = ((eye.cy + cur[i].y) * 100).toFixed(3) + '%';
-      });
-
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
+
+      // Track from the midpoint so a nearby cursor never pulls the eyes together.
+      const dx = mouseX - cx;
+      const dy = mouseY - (rect.top + rect.height * EYE_Y / SIZE);
+      const range = Math.max(rect.width * 1.2, Math.hypot(dx, dy));
+      gazeX += (MAX_H * dx / range - gazeX) * LERP;
+      gazeY += (MAX_V * dy / range - gazeY) * LERP;
+      const offset = `translate(${gazeX} ${gazeY})`;
+      EYES.forEach(({ key }) => pupilRefs.current[key]?.setAttribute('transform', offset));
+
       const nx = clamp((mouseX - cx) / (window.innerWidth / 2), -1, 1);
       const ny = clamp((mouseY - cy) / (window.innerHeight / 2), -1, 1);
       tiltX += (-ny * MAX_TILT - tiltX) * LERP;
@@ -116,34 +112,44 @@ export default function Avatar() {
       <div
         className="avatar-circle-frame"
         ref={frameRef}
-              >
+      >
         <img
-          src="/assets/avatar-base.png"
+          src="/assets/kuldeep-soni-avatar.png"
           alt="Kuldeep Soni Avatar"
           className="avatar-img-layer avatar-base-layer"
           fetchPriority="high"
           draggable="false"
         />
-        <div className="avatar-pupil-layer">
-          {EYES.map((eye) => (
-            <img
-              key={eye.key}
-              ref={(el) => (pupilRefs.current[eye.key] = el)}
-              src="/assets/avatar-pupil.png"
-              alt=""
-              aria-hidden="true"
-              draggable="false"
-              className={`pupil-sprite ${eye.key}-pupil`}
-            />
+        <svg className="avatar-eyes" viewBox="0 0 800 800" aria-hidden="true">
+          {EYES.map(({ key, cx, opening, light, shade, skin }) => (
+            <g key={key}>
+              <defs>
+                <clipPath id={`eye-${key}`}><path d={opening} /></clipPath>
+                <radialGradient id={`white-${key}`} cx="54%" cy="60%" r="64%">
+                  <stop stopColor={light} />
+                  <stop offset="0.4" stopColor={light} />
+                  <stop offset="1" stopColor={shade} />
+                </radialGradient>
+                <linearGradient id={`shadow-${key}`} x2="0" y2="1">
+                  <stop stopColor="#391725" stopOpacity="0.62" />
+                  <stop offset="0.4" stopColor="#391725" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <path className="avatar-lid" d={opening} fill={skin} />
+              <g className="avatar-eye" clipPath={`url(#eye-${key})`}>
+                <path d={opening} fill={`url(#white-${key})`} />
+                <g ref={(el) => { pupilRefs.current[key] = el; }}>
+                  <image
+                    href="/assets/avatar-pupil.png"
+                    x={cx - 33} y={EYE_Y - 35} width="64" height="64"
+                    style={{ clipPath: 'circle(31.5% at 51% 55%)', transformBox: 'fill-box' }}
+                  />
+                </g>
+                <path d={opening} fill={`url(#shadow-${key})`} />
+              </g>
+            </g>
           ))}
-        </div>
-        <img
-          src="/assets/avatar-mask.png"
-          alt=""
-          aria-hidden="true"
-          className="avatar-img-layer avatar-mask-layer"
-          draggable="false"
-        />
+        </svg>
       </div>
 
     </div>

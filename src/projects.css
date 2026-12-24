@@ -153,6 +153,7 @@
 }
 
 .ps-badge {
+  pointer-events: none;
   position: absolute;
   top: 14px;
   left: 14px;
@@ -174,27 +175,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.ps-controls {
-  position: absolute;
-  right: 14px;
-  bottom: 14px;
-  z-index: 5;
-  display: flex;
-  gap: 6px;
+/* Native controls also need a system cursor in the fullscreen top layer. */
+.project-video[controls] {
+  cursor: auto !important;
 }
-.ps-controls button {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(0, 0, 0, 0.6);
-  color: #fff;
-  font-size: 0.8rem;
-  cursor: none;
-}
-.ps-controls button:hover {
-  background: var(--accent);
-  border-color: var(--accent);
+
+body:has(.project-video:hover, .project-video:fullscreen) :is(#flameCursor, #flameCursorCanvas) {
+  display: none;
 }
 
 .ps-about,

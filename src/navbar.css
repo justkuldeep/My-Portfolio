@@ -16,6 +16,100 @@
   box-shadow: none;
 }
 
+.nav-resume-slot {
+  display: flex;
+  justify-content: center;
+  width: 172px;
+}
+
+.nav-resume {
+  --diameter: 36px;
+  --resume-motion: 1.1s ease-in-out;
+  flex: none;
+  width: var(--diameter);
+  height: var(--diameter);
+  padding: 0 calc((var(--diameter) - 18px) / 2);
+  overflow: hidden;
+  font-size: 0.84rem;
+  color: var(--text-inverted);
+  white-space: nowrap;
+  transition: width var(--resume-motion), background-color var(--resume-motion),
+    box-shadow var(--resume-motion), border-radius var(--resume-motion);
+}
+
+.nav-resume svg {
+  flex: none;
+}
+
+.nav-resume span {
+  flex: none;
+  opacity: 0;
+  transition: opacity var(--resume-motion);
+}
+
+.nav-resume:is(:hover, :focus-visible) {
+  width: calc(var(--diameter) + 124px);
+  transform: none;
+}
+
+.nav-resume:is(:hover, :focus-visible) span {
+  opacity: 1;
+}
+
+.nav-resume:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (min-width: 769px) {
+  .nav-links {
+    margin-left: auto;
+  }
+}
+
+@media (769px <= width < 1100px) {
+  .nav-pill { gap: 8px; }
+  .nav-link { padding-inline: clamp(2px, 7vw - 60px, 14px); }
+  .nav-resume-slot { width: 160px; }
+}
+
+@media (769px <= width < 930px) {
+  .nav-resume-slot {
+    width: 36px;
+    height: 36px;
+  }
+  .nav-resume { position: relative; overflow: visible; }
+  .nav-resume:is(:hover, :focus-visible) {
+    width: var(--diameter);
+    border-radius: 18px 18px 0 0;
+  }
+  .nav-resume span {
+    position: absolute;
+    top: calc(100% - 1px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    overflow: hidden;
+    padding-block: 7px;
+    display: flex;
+    justify-content: center;
+    border-radius: 18px;
+    background: inherit;
+    transition: width var(--resume-motion), opacity var(--resume-motion);
+  }
+  .nav-resume:is(:hover, :focus-visible) span {
+    width: 136px;
+  }
+}
+
+@media (max-width: 768px) {
+  .nav-resume-slot {
+    margin-top: 8px;
+    width: 100%;
+  }
+  .nav-resume { --diameter: 44px; }
+}
+
 .theme-switch {
   --ts-w: 96px;
   --ts-h: 36px;

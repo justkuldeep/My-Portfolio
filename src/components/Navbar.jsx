@@ -41,6 +41,19 @@ export default function Navbar({ activeId, isLight, onToggleTheme }) {
                 </a>
             </li>
           ))}
+          <li className="nav-resume-slot">
+            <a
+              className="btn-primary nav-resume"
+              href={`${import.meta.env.BASE_URL}assets/resume/Kuldeep_Soni_Resume.pdf`}
+              download
+              onClick={close}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+              </svg>
+              <span>Download Resume</span>
+            </a>
+          </li>
         </ul>
 
         <div className="nav-actions">

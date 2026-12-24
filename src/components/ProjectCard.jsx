@@ -75,42 +75,25 @@ function Mockup({ m }) {
 const ProjectCard = ({ project, index, cardRef }) => {
   const videoRef = useRef(null);
   const [loaded, setLoaded] = useState(false);
-  const [playing, setPlaying] = useState(false);
 
-  // play only while on screen
+  // Resume only previews that were playing when they left the viewport.
   useEffect(() => {
     const v = videoRef.current;
     if (!v || !('IntersectionObserver' in window)) return undefined;
-    const obs = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting) {
-          if (v.readyState >= 1) v.play().catch(() => {});
-        } else {
-          v.pause();
-        }
-      },
-      { threshold: 0.25 }
-    );
+    let resume = true;
+    const obs = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        if (resume) v.play().catch(() => {});
+      } else if (!v.paused) {
+        v.pause();
+        resume = true;
+      } else if (v.played.length) {
+        resume = false;
+      }
+    }, { threshold: 0.25 });
     obs.observe(v);
     return () => obs.disconnect();
   }, []);
-
-  const showVideo = () => {
-    setLoaded(true);
-    videoRef.current?.play().catch(() => {});
-  };
-  const togglePlay = (e) => {
-    e?.stopPropagation();
-    const v = videoRef.current;
-    if (!v || !loaded) return;
-    if (v.paused) v.play().catch(() => {});
-    else v.pause();
-  };
-  const fullscreen = (e) => {
-    e.stopPropagation();
-    const v = videoRef.current;
-    (v?.requestFullscreen || v?.webkitRequestFullscreen)?.call(v);
-  };
 
   const links = [...project.links].sort((a, b) => pillRank(a) - pillRank(b));
 
@@ -142,19 +125,10 @@ const ProjectCard = ({ project, index, cardRef }) => {
               muted
               playsInline
               preload="metadata"
-              onLoadedMetadata={showVideo}
-              onCanPlay={showVideo}
-              onPlaying={() => {
-                setLoaded(true);
-                setPlaying(true);
-              }}
-              onPlay={() => setPlaying(true)}
-              onPause={() => setPlaying(false)}
-              onError={() => {
-                setLoaded(false);
-                setPlaying(false);
-              }}
-              onClick={togglePlay}
+              controls
+              aria-label={`${project.title} demo`}
+              onLoadedMetadata={() => setLoaded(true)}
+              onError={() => setLoaded(false)}
             />
             {!loaded && <Mockup m={project.mockup} />}
           </div>
@@ -162,12 +136,6 @@ const ProjectCard = ({ project, index, cardRef }) => {
             <span className="indicator-pulse" />
             {project.badge}
           </span>
-          {loaded && (
-            <div className="ps-controls">
-              <button onClick={togglePlay} aria-label="Toggle play / pause">{playing ? '⏸' : '▶'}</button>
-              <button onClick={fullscreen} aria-label="Fullscreen">⤢</button>
-            </div>
-          )}
         </div>
 
         <div className="ps-tile ps-about">
