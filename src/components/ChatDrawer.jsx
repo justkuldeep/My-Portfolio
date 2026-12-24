@@ -1,12 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ASK_AI, CERTIFICATIONS } from '../data/portfolio.js';
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { gsap } from 'gsap';
+import { useGSAP } from '@gsap/react';
+import { offlineAnswer, starters } from './offlineAnswer.js';
+import { readAnswer } from './readAnswer.js';
+import { createWordBuffer } from './wordBuffer.js';
 
-const API_URL = import.meta.env.VITE_RAG_API_URL || 'http://localhost:8000';
+gsap.registerPlugin(useGSAP);
+
+const API_URL = (import.meta.env.VITE_RAG_API_URL ||
+  (import.meta.env.DEV ? 'http://localhost:8000' : 'https://portfolio-rag-api-xcd9.onrender.com')).replace(/\/+$/, '');
+const STAGES = {
+  thinking: 'Thinking…',
+  searching: 'Searching the portfolio…',
+  preparing: 'Preparing your answer…',
+  saved: 'Searching saved details…',
+};
 const SUBTITLE = "Kuldeep's portfolio assistant";
-const USAGE_RESET = Date.parse('2027-01-01T00:00:00+05:30');
-const OFFLINE_NOTE =
-  "**Note:** As Nova's backend is deployed on Render, it sleeps within 15 minutes of inactivity, so answers may be affected in Offline Preview mode.";
-const CONTACT_FOOTER = 'For further queries contact him at kuldeepsoni.dev@gmail.com.';
 const WELCOME =
   "Hi! I'm Nova, Kuldeep's personal portfolio assistant. Ask me anything about his projects, skills, education, certifications or availability.";
 
@@ -50,6 +59,15 @@ function NovaLogo() {
   );
 }
 
+// Keep related links together, but separate projects even in compact replies.
+function spaceReply(text) {
+  return text
+    .replace(/\r?\n(?:[ \t]*\r?\n)*/g, '\n\n')
+    .replace(/(https?:\/\/\S+)[ \t]+(?=[A-Z]|\*\*[A-Z]|\d+[.)] |[-•] )/g, (match, link) =>
+      /[,;:]$/.test(link) ? match : link + '\n\n'
+    );
+}
+
 // Escape everything (including quotes) first, then add a tiny bit of markdown.
 function formatResponse(text) {
   if (!text) return '';
@@ -79,58 +97,61 @@ function formatResponse(text) {
   return s;
 }
 
-// Visitors should never see local-server instructions or a duplicate contact line
-// (the contact line is added once, as the footer of every preview reply).
-function cleanOffline(text) {
-  let t = String(text || '');
-  t = t.replace(/\[[^\]]*uvicorn[^\]]*\]\s*/gi, '');
-  t = t.replace(/For (?:detailed questions|further details)[\s\S]*?kuldeepsoni\.dev@gmail\.com\**\.?/i, '');
-  if (/uvicorn|agent\/backend/i.test(t)) t = '';
-  t = t.trim();
-  return t || "I can answer questions about Kuldeep's projects, skills, education, certifications and availability.";
-}
+const ChatBubble = memo(function ChatBubble({ message, animate }) {
+  const ref = useRef(null);
 
-// Offline Preview reply: Response, then a line break, then the Note, then the contact line.
-function previewReply(q) {
-  const note = Date.now() < USAGE_RESET ? '' : `${OFFLINE_NOTE}\n\n`;
-  return `**Response:** ${offlineAnswer(q)}\n\n${note}${CONTACT_FOOTER}`;
-}
+  useGSAP(() => {
+    if (!animate) return;
+    gsap.from(ref.current, {
+      y: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 4 : 16,
+      autoAlpha: 0,
+      duration: 0.5,
+      ease: 'power2.out',
+      clearProps: 'transform,opacity,visibility',
+    });
+  }, { scope: ref });
 
-function offlineAnswer(q) {
-  const l = q.toLowerCase();
-  const f = ASK_AI.fallback;
-  if (l.includes('certif') || l.includes('badge') || l.includes('credential')) {
-    return (
-      'Kuldeep holds **' + CERTIFICATIONS.length + ' certificates**: ' +
-      CERTIFICATIONS.map((c) => `${c.title} (${c.issuer}, ${c.date})`).join('; ') + '.'
-    );
-  }
-  if (l.includes('project') || l.includes('strongest')) return cleanOffline(f.strongest);
-  if (l.includes('intern') || l.includes('hire') || l.includes('available') || l.includes('job') || l.includes('educat')) return cleanOffline(f.internship);
-  if (l.includes('rag') || l.includes('chroma') || l.includes('retrieval') || l.includes('skill')) return cleanOffline(f.rag);
-  if (l.includes('saisa') || l.includes('attendance')) return cleanOffline(f.saisa);
-  return cleanOffline(f.general);
-}
+  return (
+    <div ref={ref} className={`chat-bubble ${message.role}${message.alert ? ' system-alert' : ''}`}>
+      <span dangerouslySetInnerHTML={{ __html: formatResponse(message.role === 'assistant' ? spaceReply(message.text) : message.text) }} />
+      {message.preview && <small className="nova-preview-label">Offline preview</small>}
+      {message.sources?.length > 0 && (
+        <details className="sources-accordion">
+          <summary>{message.sources.length} {message.sources.length === 1 ? 'source' : 'sources'}</summary>
+          {message.sources.map(s => <div key={s.id}>{s.title || s.id}</div>)}
+        </details>
+      )}
+    </div>
+  );
+});
 
 export default function ChatDrawer({ open, onClose }) {
   const [messages, setMessages] = useState([{ role: 'assistant', text: WELCOME }]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  const [stage, setStage] = useState('thinking');
   const [online, setOnline] = useState(false);
-  const [statusLabel, setStatusLabel] = useState(SUBTITLE);
+  const [suggestions, setSuggestions] = useState(starters);
+  const retryAt = useRef(0);
+  const statusLabel = online ? SUBTITLE : 'Offline preview';
 
   const historyRef = useRef([]);
+  const bufferRef = useRef(null);
   const bodyRef = useRef(null);
+  const scrollTo = useRef(null);
+  const lastBottom = useRef(null);
   const inputRef = useRef(null);
   const onlineRef = useRef(false);
 
+  useEffect(() => () => bufferRef.current?.cancel(), []);
+
   const checkHealth = useCallback(async () => {
+    if (Date.now() < retryAt.current) return;
     try {
       const res = await fetch(`${API_URL}/health`, { signal: AbortSignal.timeout(3000) });
-      if (res.ok) {
+      if (res.ok && Date.now() >= retryAt.current) {
         onlineRef.current = true;
         setOnline(true);
-        setStatusLabel(SUBTITLE);
         return true;
       }
     } catch (_) {
@@ -138,13 +159,20 @@ export default function ChatDrawer({ open, onClose }) {
     }
     onlineRef.current = false;
     setOnline(false);
-    setStatusLabel(`${SUBTITLE} (Offline Preview mode)`);
     return false;
   }, []);
 
   // First check on load (this request also wakes a sleeping free-tier server).
   useEffect(() => {
     checkHealth();
+    const offline = () => { onlineRef.current = false; setOnline(false); };
+    const reconnect = () => { retryAt.current = 0; checkHealth(); };
+    window.addEventListener('offline', offline);
+    window.addEventListener('online', reconnect);
+    return () => {
+      window.removeEventListener('offline', offline);
+      window.removeEventListener('online', reconnect);
+    };
   }, [checkHealth]);
 
   // Re-check often while asleep so the chat switches to live answers as soon as it is ready.
@@ -157,10 +185,29 @@ export default function ChatDrawer({ open, onClose }) {
     if (open) inputRef.current?.focus();
   }, [open]);
 
-  useEffect(() => {
+  useGSAP(() => {
+    scrollTo.current = gsap.quickTo(bodyRef.current, 'scrollTop', {
+      duration: 0.5,
+      ease: 'power2.out',
+    });
+  }, { scope: bodyRef });
+
+  useLayoutEffect(() => {
+    if (!open) {
+      lastBottom.current = null;
+      return;
+    }
     const el = bodyRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [messages, busy, open]);
+    const bottom = el.scrollHeight - el.clientHeight;
+    // Streaming text can update many times before it wraps onto a new line.
+    if (lastBottom.current === bottom) return;
+    lastBottom.current = bottom;
+    // Follow each new line promptly while keeping the longer glide for messages.
+    const streaming = busy && messages.at(-1)?.role === 'assistant';
+    scrollTo.current.tween.duration(streaming ? 0.16 : 0.5);
+    const start = el.scrollTop + el.lastElementChild.getBoundingClientRect().top - el.getBoundingClientRect().top - 14;
+    scrollTo.current(messages.at(-1)?.preview ? Math.min(bottom, start) : bottom, el.scrollTop);
+  }, [messages, open, busy]);
 
   const send = useCallback(
     async (question) => {
@@ -168,45 +215,68 @@ export default function ChatDrawer({ open, onClose }) {
       if (!q || busy) return;
       setMessages((m) => [...m, { role: 'user', text: q }]);
       setInput('');
+      setStage('thinking');
       setBusy(true);
 
-      const showPreview = () =>
+      const showAnswer = (text, sources, preview = false) =>
         setMessages((m) => [
-          ...m,
-          { role: 'assistant', text: previewReply(q), sources: [{ id: 'kb', title: 'kuldeep_portfolio_knowledge_base_v2.md' }] },
+          ...(m.at(-1)?.role === 'assistant' ? m.slice(0, -1) : m),
+          { role: 'assistant', text, sources, preview },
         ]);
+      const buffer = createWordBuffer(showAnswer);
+      bufferRef.current = buffer;
+      const remember = ({ answer, sources }) => {
+        historyRef.current = [
+          ...historyRef.current.slice(-4),
+          { role: 'user', content: q },
+          { role: 'assistant', content: answer.slice(0, 1500), sources },
+        ];
+      };
+      const showPreview = async () => {
+        buffer.cancel();
+        setStage('saved');
+        // Keep the local label readable even when lookup takes only a few ms.
+        const visible = new Promise(resolve => setTimeout(resolve, 450));
+        const data = offlineAnswer(q, historyRef.current);
+        await visible;
+        remember(data);
+        setSuggestions(data.suggestions);
+        showAnswer(data.answer, data.sources, true);
+      };
 
       try {
-        const available = onlineRef.current || (await checkHealth());
-        if (available) {
-          const res = await fetch(`${API_URL}/ask`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ question: q, history: historyRef.current.slice(-6) }),
-          });
-          if (res.status === 429 && Date.now() >= USAGE_RESET) {
-            setMessages((m) => [
-              ...m,
-              { role: 'assistant', text: `Nova is receiving a lot of questions right now. ${CONTACT_FOOTER}` },
-            ]);
-            return;
-          }
-          if (!res.ok) throw new Error('ask failed');
-          const data = await res.json();
-          historyRef.current.push({ role: 'user', content: q }, { role: 'assistant', content: data.answer });
-          setMessages((m) => [...m, { role: 'assistant', text: data.answer, sources: data.sources }]);
-        } else {
-          await new Promise((r) => setTimeout(r, 600));
-          showPreview();
+        if (!onlineRef.current || navigator.onLine === false) {
+          await showPreview();
+          return;
         }
+        const res = await fetch(`${API_URL}/ask`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+          body: JSON.stringify({
+            question: q,
+            history: historyRef.current.map(({ role, content }) => ({ role, content })),
+          }),
+          signal: AbortSignal.timeout(20000),
+        });
+        if (res.status === 429) retryAt.current = Date.now() + 60000;
+        if (!res.ok) throw new Error('ask failed');
+        const data = await readAnswer(res, buffer.push, setStage);
+        if (!data.answer?.trim()) throw new Error('empty answer');
+        await buffer.finish(data.answer);
+        remember(data);
+        setSuggestions(starters);
+        showAnswer(data.answer, data.sources);
       } catch (_) {
-        // Any backend failure falls back to the knowledge-base preview, never a bare error.
-        showPreview();
+        retryAt.current = Math.max(retryAt.current, Date.now() + 10000);
+        onlineRef.current = false;
+        setOnline(false);
+        await showPreview();
       } finally {
+        bufferRef.current = null;
         setBusy(false);
       }
     },
-    [busy, checkHealth]
+    [busy]
   );
 
   return (
@@ -241,33 +311,32 @@ export default function ChatDrawer({ open, onClose }) {
         <button className="drawer-close-btn" onClick={onClose} aria-label="Close chat">×</button>
       </div>
 
-      {Date.now() < USAGE_RESET && (
-        <p className="chat-service-note" role="note">
-          Nova has reached its free usage limit. Live answers are expected to return on{' '}
-          <strong>January 1, 2027</strong>. You can still ask questions in Offline Preview.
+      {!online && (
+        <p className="chat-service-note" role="status">
+          Answering from Kuldeep’s saved portfolio. Live chat resumes automatically.
         </p>
       )}
 
       <div className="chat-drawer-messages" ref={bodyRef}>
         {messages.map((m, i) => (
-          <div key={i} className={`chat-bubble ${m.role}${m.alert ? ' system-alert' : ''}`}>
-            <span dangerouslySetInnerHTML={{ __html: formatResponse(m.text) }} />
-            {m.sources?.length > 0 && (
-              <div className="sources-accordion">
-                <strong>Retrieved Sources:</strong>{' '}
-                <span dangerouslySetInnerHTML={{ __html: formatResponse(m.sources.map((s) => s.title || s.id).join(', ')) }} />
-              </div>
-            )}
-          </div>
+          <ChatBubble key={i} message={m} animate={i > 0} />
         ))}
-        {busy && (
-          <div className="typing-indicator">
-            <span className="typing-dot" />
-            <span className="typing-dot" />
-            <span className="typing-dot" />
+        {busy && messages.at(-1)?.role === 'user' && (
+          <div className="nova-stage" data-stage={stage} role="status" aria-atomic="true">
+            {STAGES[stage]}
           </div>
         )}
       </div>
+
+      {!online && !busy && (
+        <div className="quick-prompts-bar" aria-label="Suggested questions">
+          {suggestions.map(prompt => (
+            <button type="button" key={prompt} className="prompt-chip" onClick={() => send(prompt)}>
+              {prompt}
+            </button>
+          ))}
+        </div>
+      )}
 
       <form
         className="terminal-input-bar"

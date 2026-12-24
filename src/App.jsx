@@ -37,6 +37,18 @@ export default function App() {
   const toggleChat = useCallback(() => setChatOpen((v) => !v), []);
 
   useEffect(() => {
+    if (!chatOpen) return;
+
+    const closeOnOutsideClick = (event) => {
+      if (event.target.closest('.chat-drawer-container, .floating-chat-trigger')) return;
+      setChatOpen(false);
+    };
+
+    document.addEventListener('click', closeOnOutsideClick, true);
+    return () => document.removeEventListener('click', closeOnOutsideClick, true);
+  }, [chatOpen]);
+
+  useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') setChatOpen(false);
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {

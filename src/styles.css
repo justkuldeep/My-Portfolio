@@ -2153,6 +2153,11 @@ body.light .project-media-wrap {
    Floating AI Chatbot Widget (Always Accessible on Screen)
    ========================================================================== */
 
+.floating-chat-trigger,
+.chat-drawer-container {
+  --chat-motion: 500ms ease-in-out;
+}
+
 .floating-chat-trigger {
   position: fixed;
   bottom: 24px;
@@ -2161,6 +2166,9 @@ body.light .project-media-wrap {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 120px;
+  height: 50px;
+  overflow: hidden;
   background: var(--accent);
   color: #fff;
   padding: 12px 20px;
@@ -2168,17 +2176,55 @@ body.light .project-media-wrap {
   box-shadow: 0 8px 30px var(--accent-glow);
   font-weight: 600;
   font-size: 0.9rem;
-  transition: all var(--transition-smooth);
+  transition: width var(--chat-motion), padding var(--chat-motion),
+    background-color var(--transition-smooth), box-shadow var(--transition-smooth);
+}
+
+.floating-chat-trigger[aria-expanded="true"] {
+  width: 50px;
+  padding-inline: 14px;
 }
 
 .floating-chat-trigger:hover {
   background: var(--accent-hover);
-  transform: translateY(-3px) scale(1.02);
   box-shadow: 0 12px 36px var(--accent-glow);
 }
 
-.floating-chat-trigger .chat-trigger-icon {
+.chat-trigger-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 22px;
   font-size: 1.15rem;
+}
+
+.chat-trigger-icon > * {
+  grid-area: 1 / 1;
+}
+
+.chat-trigger-label,
+.chat-trigger-icon > * {
+  white-space: nowrap;
+  transition: opacity var(--chat-motion), transform var(--chat-motion);
+}
+
+.chat-trigger-icon svg {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.5);
+}
+
+.floating-chat-trigger[aria-expanded="true"] .chat-trigger-icon svg {
+  opacity: 1;
+  transform: none;
+}
+
+.floating-chat-trigger[aria-expanded="true"] .chat-trigger-icon span {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.5);
+}
+
+.floating-chat-trigger[aria-expanded="true"] .chat-trigger-label {
+  opacity: 0;
+  transform: translateX(8px);
 }
 
 .chat-drawer-container {
@@ -2199,8 +2245,9 @@ body.light .project-media-wrap {
   overflow: hidden;
   opacity: 0;
   transform: translateY(20px) scale(0.95);
+  transform-origin: bottom right;
   pointer-events: none;
-  transition: all var(--transition-smooth);
+  transition: opacity var(--chat-motion), transform var(--chat-motion);
 }
 
 .chat-drawer-container.is-open {
@@ -2286,32 +2333,28 @@ body.light .project-media-wrap {
   gap: 14px;
 }
 
-.typing-indicator {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 14px;
+.nova-stage {
+  --thinking: #ccb7ff;
+  --searching: #80caff;
+  --preparing: #62dfbd;
+  --saved: #ffc082;
+  align-self: flex-start;
+  padding: 9px 14px;
   border-radius: var(--radius-md);
   background: var(--bg-secondary);
-  border: 1px solid var(--border-subtle);
-  width: fit-content;
+  color: var(--thinking);
+  font: 600 0.83rem/1.45 var(--font-sans);
+  transition: color 160ms ease;
 }
-
-.typing-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--text-muted);
-  animation: typing-blink 1.4s infinite ease-in-out;
+body.light .nova-stage {
+  --thinking: #6634a3;
+  --searching: #135b94;
+  --preparing: #08644e;
+  --saved: #8e4510;
 }
-
-.typing-dot:nth-child(2) { animation-delay: 0.2s; }
-.typing-dot:nth-child(3) { animation-delay: 0.4s; }
-
-@keyframes typing-blink {
-  0%, 100% { opacity: 0.3; transform: scale(0.8); }
-  50% { opacity: 1; transform: scale(1.1); }
-}
+.nova-stage[data-stage="searching"] { color: var(--searching); }
+.nova-stage[data-stage="preparing"] { color: var(--preparing); }
+.nova-stage[data-stage="saved"] { color: var(--saved); }
 
 /* ==========================================================================
    Responsive Breakpoints
@@ -2385,3 +2428,29 @@ body.light .project-media-wrap {
     text-align: center;
   }
 }
+
+.chat-drawer-container .quick-prompts-bar {
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  max-height: 100px;
+  padding: 9px 14px;
+  gap: 6px;
+  background: var(--bg-card);
+}
+.chat-drawer-container .prompt-chip {
+  white-space: normal;
+  text-align: left;
+  cursor: pointer;
+}
+.nova-preview-label {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  margin-top: 9px;
+}
+.sources-accordion summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 600;
+}
+.sources-accordion div { margin-top: 5px; }

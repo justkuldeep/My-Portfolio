@@ -414,15 +414,4 @@ export const ASK_AI = {
     { label: 'Education', prompt: 'Tell me about his education and availability for an AI/ML internship.' },
     { label: 'Skills', prompt: 'What is his experience with RAG and ChromaDB?' },
   ],
-  fallback: {
-    strongest:
-      "Kuldeep's strongest project for AI/RAG roles is the **YouTube RAG Agent** (evaluating at 0.95 MRR using Whisper, LangChain, ChromaDB & FastAPI). His project with the most real-world institutional data is **SAISA**, an academic minor project tested on 18,000+ real records across 430+ students and 40 faculty members.",
-    internship:
-      'Yes! As of November 2026, Kuldeep is actively seeking **AI/ML Internships and AI Engineer roles** (expected graduation June 2027 from IIST, Indore). You can reach him directly at **kuldeepsoni.dev@gmail.com** or via LinkedIn at linkedin.com/in/justkuldeep.',
-    rag: 'Kuldeep has hands-on experience building complete RAG systems: audio extraction via `yt-dlp`, transcription via OpenAI `Whisper`, chunking with `LangChain`, 384-dimensional dense embeddings using `all-MiniLM-L6-v2` / `gemini-embedding-001`, vector search via `ChromaDB` (top_k=5), and grounded FastAPI `/ask` endpoints with measured 0.95 MRR retrieval quality.',
-    saisa:
-      "**SAISA (Smart Academic & Integrated Student Attendance)** is Kuldeep's academic minor project at IIST. Built with React, Node.js, Express & MongoDB, it manages 472 local user accounts, tracks 18,000+ real attendance records, enforces 75% attendance criteria, and resolves formal student attendance disputes.",
-    general:
-      'Kuldeep is a final-year B.Tech student in AI & ML at IIST, Indore (CGPA 7.7), specializing in RAG systems, Python/FastAPI, and full-stack web applications. For detailed questions, run the local backend server (`cd agent/backend && uvicorn app.main:app --reload`) or email him directly at **kuldeepsoni.dev@gmail.com**.',
-  },
 };
